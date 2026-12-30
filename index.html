@@ -1,721 +1,625 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Prestige TechnoStar - Tactical Dashboard</title>
-
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f2027">
+<title>GatePass — Tech Park Visitor & Parking</title>
 <style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    min-height:100vh;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:linear-gradient(160deg,#0f2027 0%,#152b33 50%,#1b3a3f 100%);
+    background-attachment:fixed;
+    color:#eaf4f4;
+    padding-bottom:92px;
+  }
+  .app { max-width:560px; margin:0 auto; padding:20px 16px 30px; }
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  header h1 { font-size:1.35rem; letter-spacing:.5px; color:#fff; }
+  header h1 small { display:block; font-size:.68rem; color:#7fb3ab; font-weight:400; letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+  .inside-count {
+    background:rgba(127,179,171,.15); border:1px solid rgba(127,179,171,.4);
+    color:#9fe0d6; border-radius:12px; padding:8px 12px; text-align:center;
+  }
+  .inside-count b { display:block; font-size:1.3rem; }
+  .inside-count span { font-size:.6rem; letter-spacing:1px; text-transform:uppercase; }
 
-*{ margin:0; padding:0; box-sizing:border-box; }
+  .card {
+    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.1);
+    border-radius:16px; padding:18px; margin-bottom:14px;
+  }
+  .card h2 { font-size:.95rem; color:#9fe0d6; margin-bottom:12px; letter-spacing:.4px; }
 
-:root{
-    --bg-dark: #050505;
-    --bg-panel: #0f0f11;
-    --bg-input: #161618;
-    --primary: #00ff9d;
-    --primary-dim: rgba(0,255,157,0.1);
-    --accent: #3b82f6;
-    --warning: #f59e0b;
-    --danger: #ef4444;
-    --border: #2a2a2e;
-    --text-main: #e2e2e2;
-    --text-muted: #85858c;
-    --text-bright: #ffffff;
-    --font-ui: 'Inter', sans-serif;
-    --font-data: 'JetBrains Mono', monospace;
-}
+  label { display:block; font-size:.72rem; color:#8fb5b0; letter-spacing:.5px; text-transform:uppercase; margin:12px 0 5px; }
+  input, select, textarea {
+    width:100%; background:rgba(0,0,0,.3); color:#eaf4f4;
+    border:1px solid rgba(255,255,255,.15); border-radius:10px;
+    padding:11px 13px; font-family:inherit; font-size:.92rem; outline:none;
+  }
+  input:focus, select:focus { border-color:#5fc9bb; }
+  select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237fb3ab'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; }
+  .row2 { display:flex; gap:10px; }
+  .row2 > div { flex:1; }
 
-body{
-    font-family: var(--font-ui);
-    background-color: var(--bg-dark);
-    background-image: 
-        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    color: var(--text-main);
-    min-height: 100vh;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
+  button {
+    font-family:inherit; cursor:pointer; border:none; border-radius:11px;
+    padding:12px 16px; font-size:.88rem; font-weight:600;
+    transition:transform .12s ease;
+  }
+  button:active { transform:scale(.97); }
+  .btn-main { width:100%; margin-top:16px; background:linear-gradient(135deg,#3fc1a8,#2a9d8f); color:#06231f; font-size:1rem; }
+  .btn-ghost { background:rgba(255,255,255,.08); color:#cfe8e4; border:1px solid rgba(255,255,255,.15); }
+  .btn-small { padding:7px 12px; font-size:.74rem; border-radius:8px; }
+  .btn-warn { background:rgba(240,180,80,.15); color:#f0d0a0; border:1px solid rgba(240,180,80,.4); }
 
-body::before {
-    content:" ";
-    display:block;
-    position:absolute;
-    top:0;left:0;bottom:0;right:0;
-    background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.1) 50%);
-    background-size: 100% 4px;
-    z-index:-1;
-    pointer-events:none;
-}
+  /* pass ticket */
+  .pass {
+    background:linear-gradient(150deg,#f7fbfa,#e2efec); color:#12332f;
+    border-radius:14px; padding:16px; margin-top:6px; position:relative; overflow:hidden;
+  }
+  .pass::before { content:""; position:absolute; top:0; bottom:0; left:44px; width:2px; border-left:2px dashed #9db8b3; }
+  .pass-top { display:flex; align-items:center; gap:14px; }
+  .pass-hole { width:34px; height:34px; border-radius:50%; background:#1b3a3f; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#9fe0d6; font-size:1rem; }
+  .pass-info { flex:1; }
+  .pass-veh { font-size:1.25rem; font-weight:800; letter-spacing:1px; }
+  .pass-name { font-size:.85rem; color:#39625d; margin-top:1px; }
+  .pass-meet { margin-top:10px; padding-top:10px; border-top:1px solid #c4d8d4; font-size:.85rem; line-height:1.6; color:#12332f; }
+  .pass-meet b { color:#0d5850; }
+  .pass-time { font-size:.7rem; color:#6b8c88; margin-top:8px; letter-spacing:.5px; }
 
-.container{ 
-    width:100%; max-width:1600px; margin:0 auto; padding:20px; 
-    position:relative; z-index:1; flex:1; 
-    display:flex; flex-direction:column; gap:24px; 
-}
+  /* lists */
+  .veh-row {
+    display:flex; align-items:center; gap:12px; padding:13px 4px;
+    border-bottom:1px solid rgba(255,255,255,.07);
+  }
+  .veh-row:last-child { border-bottom:none; }
+  .veh-ico { font-size:1.3rem; }
+  .veh-mid { flex:1; min-width:0; }
+  .veh-num { font-weight:700; letter-spacing:.8px; font-size:.95rem; }
+  .veh-sub { font-size:.72rem; color:#8fb5b0; margin-top:2px; }
+  .empty {
+    text-align:center; padding:24px 12px; color:#7ba7a2; font-size:.85rem; line-height:1.6;
+    border:1px dashed rgba(255,255,255,.15); border-radius:12px; margin-top:8px;
+  }
 
-.header{
-    background: var(--bg-panel);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--primary);
-    padding: 20px 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 20px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-}
+  .badge { display:inline-block; font-size:.62rem; letter-spacing:.5px; padding:3px 8px; border-radius:99px; margin-left:6px; vertical-align:middle; }
+  .badge-in { background:rgba(63,193,168,.18); color:#7fe6d2; border:1px solid rgba(63,193,168,.45); }
+  .badge-out { background:rgba(255,255,255,.08); color:#8fb5b0; border:1px solid rgba(255,255,255,.15); }
 
-.header-left{ display:flex; align-items:center; gap:20px; }
+  /* host cards */
+  .host-row { display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid rgba(255,255,255,.07); }
+  .host-row:last-child { border-bottom:none; }
+  .host-av {
+    width:40px; height:40px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(135deg,#3fc1a8,#2a7d8f); color:#06231f;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.95rem;
+  }
+  .host-mid { flex:1; }
+  .host-name { font-weight:600; font-size:.92rem; }
+  .host-sub { font-size:.7rem; color:#8fb5b0; margin-top:2px; }
+  .host-bell { position:relative; font-size:1.15rem; cursor:pointer; background:none; padding:6px; border-radius:8px; }
+  .host-bell .dot {
+    position:absolute; top:2px; right:2px; min-width:16px; height:16px; border-radius:99px;
+    background:#f0a860; color:#3a2410; font-size:.6rem; font-weight:800;
+    display:flex; align-items:center; justify-content:center; padding:0 4px;
+  }
 
-.logo-box{
-    width:48px;height:48px;
-    background:var(--primary-dim);
-    border:1px solid var(--primary);
-    color:var(--primary);
-    border-radius:4px;
-    display:flex;align-items:center;justify-content:center;
-    font-size:1.5rem;
-}
+  /* notifications panel */
+  .notif {
+    background:rgba(63,193,168,.09); border:1px solid rgba(63,193,168,.3);
+    border-radius:12px; padding:12px 14px; margin-top:10px; font-size:.83rem; line-height:1.55; color:#d7efec;
+  }
+  .notif b { color:#9fe0d6; }
+  .notif .t { font-size:.68rem; color:#7ba7a2; margin-top:4px; }
 
-.title-group h1{
-    font-size:1.5rem;font-weight:700;color:var(--text-bright);
-    letter-spacing:-0.5px;text-transform:uppercase;
-}
-.title-group p{ 
-    font-size:0.75rem;color:var(--primary);font-weight:600;
-    text-transform:uppercase;letter-spacing:1.5px;margin-top:4px;
-}
+  .search { margin-bottom:4px; }
 
-.status-panel{
-    display:flex;align-items:center;gap:12px;
-    background:var(--bg-input);padding:8px 16px;
-    border:1px solid var(--border);border-radius:4px;
-    cursor:pointer;user-select:none;
-}
+  .note { font-size:.72rem; color:#7ba7a2; line-height:1.55; margin-top:12px; padding:11px 13px; background:rgba(255,255,255,.04); border-radius:10px; border:1px solid rgba(255,255,255,.08); }
 
-.led{
-    width:10px;height:10px;border-radius:2px;
-    background:#333;box-shadow:0 0 0 rgba(0,0,0,0);transition:all 0.3s;
-}
-.led.active-green{background:var(--primary);box-shadow:0 0 10px var(--primary);}
-.led.active-yellow{background:var(--warning);box-shadow:0 0 10px var(--warning);}
-.led.active-red{background:var(--danger);box-shadow:0 0 10px var(--danger);}
+  .tabs {
+    position:fixed; bottom:0; left:0; right:0; z-index:50;
+    background:rgba(15,32,39,.94); backdrop-filter:blur(12px);
+    border-top:1px solid rgba(255,255,255,.1);
+    display:flex; justify-content:center; padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tabs-inner { display:flex; width:100%; max-width:560px; gap:4px; }
+  .tab {
+    flex:1; background:none; border:none; border-radius:12px; padding:8px 2px 6px;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    color:#7ba7a2; font-size:.64rem; letter-spacing:.3px; font-weight:500; position:relative;
+  }
+  .tab .ico { font-size:1.25rem; line-height:1; }
+  .tab.active { color:#9fe0d6; background:rgba(159,224,214,.1); }
+  .tab .dot {
+    position:absolute; top:4px; right:18%; min-width:15px; height:15px; border-radius:99px;
+    background:#f0a860; color:#3a2410; font-size:.58rem; font-weight:800;
+    display:none; align-items:center; justify-content:center; padding:0 4px;
+  }
 
-.statusText{font-family:var(--font-data);font-size:0.85rem;font-weight:700;color:var(--text-main);}
+  .page { display:none; animation:fadein .25s ease; }
+  .page.active { display:block; }
+  @keyframes fadein { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
 
-.stats-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;
-}
+  .toast {
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#12332f; color:#9fe0d6; border:1px solid rgba(159,224,214,.5);
+    padding:11px 20px; border-radius:99px; font-size:.83rem; z-index:99;
+    opacity:0; pointer-events:none; transition:all .3s ease; white-space:nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
 
-.stat-card{
-    background:var(--bg-panel);border:1px solid var(--border);
-    padding:16px;display:flex;flex-direction:column;gap:8px;
-    transition:border-color 0.3s;
-}
-.stat-card:hover{border-color:var(--text-muted);}
-
-.stat-label{font-size:0.7rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;letter-spacing:1px;}
-.stat-value{font-family:var(--font-data);font-size:1.5rem;font-weight:700;color:var(--text-bright);}
-.stat-sub{font-size:0.7rem;color:var(--accent);margin-top:auto;font-family:var(--font-data);}
-
-.panels-container{display:flex;flex-direction:column;gap:24px;flex:1;}
-
-.panel{
-    background:var(--bg-panel);border:1px solid var(--border);
-    display:flex;flex-direction:column;min-height:300px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.3);
-}
-
-.panel-header{
-    padding:16px 24px;border-bottom:1px solid var(--border);
-    background:rgba(255,255,255,0.02);
-    display:flex;justify-content:space-between;align-items:center;
-}
-
-.header-title-group{display:flex;align-items:center;gap:16px;}
-
-.panel-icon{
-    width:36px;height:36px;background:var(--bg-input);
-    border:1px solid var(--border);color:var(--text-bright);
-    display:flex;align-items:center;justify-content:center;
-    font-size:1.2rem;border-radius:4px;
-}
-
-.panel-title h2{font-size:1rem;font-weight:700;color:var(--text-bright);text-transform:uppercase;}
-.panel-date{font-family:var(--font-data);font-size:0.75rem;color:var(--text-muted);margin-top:2px;}
-
-.badge{
-    background:var(--bg-input);border:1px solid var(--border);
-    padding:4px 10px;font-size:0.65rem;text-transform:uppercase;
-    font-weight:700;letter-spacing:1px;color:var(--text-muted);border-radius:2px;
-}
-
-.table-wrap{overflow-x:auto;flex:1;}
-
-table{width:100%;border-collapse:collapse;font-size:0.9rem;}
-
-th{
-    text-align:left;padding:12px 16px;font-family:var(--font-ui);
-    font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px;
-    background:var(--bg-dark);color:var(--text-muted);
-    border-bottom:2px solid var(--border);position:sticky;top:0;z-index:10;
-}
-
-td{
-    padding:14px 16px;border-bottom:1px solid var(--border);
-    color:var(--text-main);font-family:var(--font-data);font-size:0.85rem;
-}
-
-.group-row th{background:#1a1a1d;color:var(--primary);font-weight:700;letter-spacing:0.5px;border-bottom:1px solid var(--primary);}
-.sub-row th{background:#0f0f11;font-weight:600;border-bottom:1px solid #333;}
-.data-row:hover td{background:rgba(255,255,255,0.03);color:var(--text-bright);}
-
-.pos{color:var(--primary);font-weight:700;}
-.neg{color:var(--danger);font-weight:700;}
-.zero{color:var(--text-muted);opacity:0.6;}
-.na{color:var(--text-muted);font-style:italic;font-size:0.8rem;}
-.pending-text{color:var(--warning);font-weight:600;}
-
-.error-msg{color:var(--danger);font-weight:bold;padding:40px;text-align:center;font-size:1.1rem;border-bottom:1px solid var(--border);background:rgba(239,68,68,0.05);}
-.error-detail{color:var(--text-muted);font-size:0.8rem;font-weight:400;margin-top:10px;font-family:var(--font-data);word-break:break-all;line-height:1.7;}
-.error-detail b{color:var(--warning);}
-
-.footer{
-    margin-top:20px;padding:20px;text-align:center;
-    color:var(--text-muted);font-size:0.7rem;
-    border-top:1px solid var(--border);width:100%;
-    text-transform:uppercase;letter-spacing:1px;
-}
-
-#loader{position:fixed;inset:0;background:var(--bg-dark);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.5s ease;}
-.spinner{width:60px;height:60px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;}
-.loader-text{margin-top:15px;color:var(--primary);font-weight:600;letter-spacing:2px;font-family:var(--font-data);font-size:0.9rem;animation:pulse 1.5s infinite;}
-
-@keyframes spin{100%{transform:rotate(360deg);}}
-@keyframes pulse{0%,100%{opacity:0.5;}50%{opacity:1;}}
-
-/* DEBUG PANEL */
-#debugBox{
-    display:none;position:fixed;bottom:10px;right:10px;
-    width:500px;max-height:400px;overflow-y:auto;
-    background:#0a0a0a;border:1px solid var(--danger);
-    border-radius:6px;padding:16px;
-    font-family:var(--font-data);font-size:0.7rem;
-    color:var(--danger);z-index:10000;
-    box-shadow:0 0 60px rgba(239,68,68,0.15);
-}
-.dbg-title{color:var(--warning);font-weight:700;margin-bottom:8px;font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;}
-.dbg-line{padding:3px 0;border-bottom:1px solid #1a1a1a;color:#888;word-break:break-all;line-height:1.5;}
-.dbg-err{color:var(--danger)!important;}
-.dbg-ok{color:var(--primary)!important;}
-.dbg-warn{color:var(--warning)!important;}
-
-.dbg-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;}
-.dbg-btn{
-    padding:6px 14px;font-size:0.7rem;font-family:var(--font-data);
-    font-weight:700;text-transform:uppercase;letter-spacing:0.5px;
-    border:1px solid var(--border);background:var(--bg-input);
-    color:var(--text-main);border-radius:3px;cursor:pointer;
-    transition:all 0.2s;
-}
-.dbg-btn:hover{border-color:var(--primary);color:var(--primary);}
-.dbg-btn.danger{border-color:var(--danger);color:var(--danger);}
-.dbg-btn.danger:hover{background:var(--danger);color:#fff;}
-
-.dbg-url-input{
-    width:100%;margin-top:10px;padding:8px 10px;
-    background:var(--bg-dark);border:1px solid var(--border);
-    color:var(--text-bright);font-family:var(--font-data);font-size:0.7rem;
-    border-radius:3px;
-}
-.dbg-url-input:focus{outline:none;border-color:var(--accent);}
-
-.dbg-step{margin-top:12px;padding:10px;background:#0d0d0d;border:1px solid #222;border-radius:4px;line-height:1.8;color:#aaa;}
-.dbg-step b{color:var(--primary);}
-.dbg-step .num{color:var(--warning);font-weight:700;}
-
-@media(max-width:768px){
-    .header{flex-direction:column;align-items:flex-start;}
-    .status-panel{width:100%;justify-content:space-between;}
-    #debugBox{width:calc(100% - 20px);right:10px;}
-}
-
+  .modal-bg {
+    display:none; position:fixed; inset:0; background:rgba(6,20,24,.75); z-index:80;
+    align-items:flex-end; justify-content:center; backdrop-filter:blur(3px);
+  }
+  .modal-bg.show { display:flex; }
+  .modal {
+    background:#152b33; border:1px solid rgba(255,255,255,.15); border-radius:18px 18px 0 0;
+    width:100%; max-width:560px; padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:75vh; overflow-y:auto;
+  }
+  .modal h3 { color:#9fe0d6; margin-bottom:6px; font-size:1rem; }
+  .modal .sub { font-size:.75rem; color:#8fb5b0; margin-bottom:6px; }
 </style>
 </head>
-
 <body>
+<div class="app">
 
-<div id="loader">
-    <div class="spinner"></div>
-    <div class="loader-text">INITIALIZING PRESTIGE SYSTEM</div>
+  <header>
+    <h1>🅿️ GatePass<small>Tech Park Gate Log</small></h1>
+    <div class="inside-count"><b id="insideCount">0</b><span>cars inside</span></div>
+  </header>
+
+  <!-- ============ GATE IN ============ -->
+  <section class="page active" id="page-in">
+    <div class="card">
+      <h2>🚪 New vehicle entry</h2>
+      <label>Vehicle number</label>
+      <input type="text" id="vVeh" placeholder="KA-01-AB-1234" autocapitalize="characters" maxlength="14">
+      <label>Entry gate</label>
+      <select id="vGate">
+        <option value="1">Gate 1 (main)</option>
+        <option value="2">Gate 2</option>
+        <option value="3">Gate 3</option>
+        <option value="4">Gate 4</option>
+        <option value="5">Gate 5</option>
+      </select>
+      <div class="row2">
+        <div><label>Visitor name</label><input type="text" id="vName" placeholder="Full name" maxlength="40"></div>
+        <div><label>Visitor phone</label><input type="tel" id="vPhone" placeholder="10-digit" maxlength="13"></div>
+      </div>
+      <label>Person to meet (host)</label>
+      <select id="vHost"></select>
+      <label>Purpose</label>
+      <select id="vPurpose">
+        <option>Meeting / Work</option>
+        <option>Interview</option>
+        <option>Delivery</option>
+        <option>Vendor / Contract</option>
+        <option>Visitor / Personal</option>
+        <option>Cab / Pickup</option>
+      </select>
+      <button class="btn-main" onclick="gateIn()">✅ Log entry & notify host</button>
+    </div>
+    <div class="note">ℹ️ After you press the button, the gate pass opens. Tap <b>📱 SMS</b> or <b>🟢 WhatsApp</b> — the gate device's message app opens with the pass text ready, one tap to send. The visitor shows that message at all 5 gates. The host also gets the in-app 🔔 bell alert. (Fully automatic SMS without a tap needs a paid SMS gateway account — that cannot run inside an offline app.)</div>
+  </section>
+
+  <!-- ============ INSIDE ============ -->
+  <section class="page" id="page-inside">
+    <div class="card">
+      <h2>🅿️ Vehicles inside park now</h2>
+      <div id="insideList"></div>
+    </div>
+  </section>
+
+  <!-- ============ LOG ============ -->
+  <section class="page" id="page-log">
+    <div class="card">
+      <h2>📋 Full log</h2>
+      <input type="text" id="searchBox" class="search" placeholder="Search vehicle, visitor or host…" oninput="renderLog()">
+      <div id="logList"></div>
+    </div>
+  </section>
+
+  <!-- ============ HOSTS ============ -->
+  <section class="page" id="page-hosts">
+    <div class="card">
+      <h2>👥 Registered hosts</h2>
+      <div id="hostList"></div>
+      <button class="btn-ghost btn-small" style="margin-top:12px" onclick="openAddHost()">➕ Add host</button>
+    </div>
+    <div class="note">Only registered hosts can be selected at the gate. Add their mobile number so the gate desk can SMS or call them when a visitor arrives.</div>
+  </section>
+
 </div>
 
-<div id="debugBox">
-    <div class="dbg-title">SYSTEM DIAGNOSTICS</div>
-    <div id="debugLog"></div>
-    <div class="dbg-actions">
-        <button class="dbg-btn" onclick="runTest()">Test Connection</button>
-        <button class="dbg-btn" onclick="tryAltUrl()">Try Alt URL</button>
-        <button class="dbg-btn danger" onclick="clearDbg()">Clear Log</button>
+<!-- host notifications modal -->
+<div class="modal-bg" id="notifModal" onclick="if(event.target===this)closeNotif()">
+  <div class="modal">
+    <h3 id="nmName">Notifications</h3>
+    <div class="sub" id="nmSub"></div>
+    <div id="nmList"></div>
+    <div class="row2" style="margin-top:14px">
+      <button class="btn-ghost btn-small" onclick="clearNotifs()">Clear all</button>
+      <button class="btn-ghost btn-small" style="color:#e8b0a0" onclick="removeHost()">Remove host</button>
+      <button class="btn-ghost btn-small" onclick="callHostNotif()">📞 Call</button>
+      <button class="btn-main btn-small" style="margin:0; width:auto" onclick="closeNotif()">Close</button>
     </div>
-    <input type="text" class="dbg-url-input" id="customUrl" placeholder="Paste custom CSV URL here and press Enter..." onkeydown="if(event.key==='Enter')loadCustomUrl()">
-    <div class="dbg-step">
-        <span class="num">1.</span> Open Google Sheet → <b>File</b> → <b>Share</b> → <b>Publish to web</b><br>
-        <span class="num">2.</span> Select <b>Entire Document</b> → Click <b>Publish</b><br>
-        <span class="num">3.</span> Click <b>"Test Connection"</b> button above<br>
-        <span class="num">4.</span> If still failing, paste URL manually below
-    </div>
+  </div>
 </div>
 
-<div class="container">
-
-    <div class="header">
-        <div class="header-left">
-            <div class="logo-box">💧</div>
-            <div class="title-group">
-                <h1>Prestige TechnoStar</h1>
-                <p>Auto-Switch Monitor</p>
-            </div>
-        </div>
-        <div class="status-panel" id="statusPanel" title="Click 5x for debug panel">
-            <div id="statusDot" class="led"></div>
-            <div class="statusText" id="status">STANDBY</div>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Operation</div>
-            <div class="stat-value">AUTO-MODE</div>
-            <div class="stat-sub">Master Feed Active</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Data Source</div>
-            <div class="stat-value" style="font-size:1.1rem;">LIVE CSV</div>
-            <div class="stat-sub">Auto-Month Switch</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Data Integrity</div>
-            <div class="stat-value" id="integrityVal">--</div>
-            <div class="stat-sub" id="integritySub">Checking...</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Local Time</div>
-            <div class="stat-value" id="clock">--:--</div>
-            <div class="stat-sub" id="lastSync">Syncing...</div>
-        </div>
-    </div>
-
-    <div class="panels-container">
-        <div class="panel">
-            <div class="panel-header">
-                <div class="header-title-group">
-                    <div class="panel-icon">📊</div>
-                    <div class="panel-title">
-                        <h2>Live Feed</h2>
-                        <div class="panel-date" id="todayDate">LOADING...</div>
-                    </div>
-                </div>
-                <div class="badge" style="color:var(--primary);border-color:var(--primary);">Realtime</div>
-            </div>
-            <div class="table-wrap"><table id="today"></table></div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-header">
-                <div class="header-title-group">
-                    <div class="panel-icon">📈</div>
-                    <div class="panel-title">
-                        <h2>Yesterday</h2>
-                        <div class="panel-date" id="yesterdayDate">LOADING...</div>
-                    </div>
-                </div>
-                <div class="badge">History</div>
-            </div>
-            <div class="table-wrap"><table id="yesterday"></table></div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-header">
-                <div class="header-title-group">
-                    <div class="panel-icon">📉</div>
-                    <div class="panel-title">
-                        <h2>Day Before</h2>
-                        <div class="panel-date" id="beforeDate">LOADING...</div>
-                    </div>
-                </div>
-                <div class="badge">Archive</div>
-            </div>
-            <div class="table-wrap"><table id="before"></table></div>
-        </div>
-    </div>
-
-    <div class="footer">
-        &copy; <script>document.write(new Date().getFullYear())</script> Prestige TechnoStar &bull; Auto-Switch v6.2 &bull; <span style="color:var(--primary)">System Online</span>
-    </div>
+<!-- add host modal -->
+<div class="modal-bg" id="hostModal" onclick="if(event.target===this)closeAddHost()">
+  <div class="modal">
+    <h3>Add host</h3>
+    <div class="sub">Host is a person working in the park. Visitors select them at the gate.</div>
+    <label>Full name</label>
+    <input type="text" id="hName" placeholder="e.g. Priya Sharma" maxlength="40">
+    <label>Company / block</label>
+    <input type="text" id="hCompany" placeholder="e.g. NovaSoft, Block B" maxlength="40">
+    <label>Desk / extension</label>
+    <input type="text" id="hDesk" placeholder="e.g. B-204, ext. 1204" maxlength="30">
+    <label>Mobile number</label>
+    <input type="tel" id="hPhone" placeholder="10-digit mobile" maxlength="13">
+    <button class="btn-main" onclick="addHost()">Add host</button>
+    <button class="btn-ghost btn-small" style="margin-top:10px; width:100%" onclick="closeAddHost()">Cancel</button>
+  </div>
 </div>
+
+<!-- gate pass modal -->
+<div class="modal-bg" id="passModal" onclick="if(event.target===this)closePass()">
+  <div class="modal">
+    <h3>🎫 Gate pass</h3>
+    <div class="sub">Send to the visitor's phone — they show it at all 5 gates.</div>
+    <div id="passBox"></div>
+    <label style="margin-top:16px">Send pass to visitor</label>
+    <div class="row2">
+      <button class="btn-main btn-small" style="margin:0; width:auto; flex:1" onclick="sendVisitorSms()">📱 SMS</button>
+      <button class="btn-ghost btn-small" style="flex:1" onclick="sendVisitorWa()">🟢 WhatsApp</button>
+    </div>
+    <label style="margin-top:14px">Alert the host</label>
+    <div class="row2">
+      <button class="btn-ghost btn-small" style="flex:1" onclick="sendHostSms()">📱 SMS alert</button>
+      <button class="btn-ghost btn-small" style="flex:1" onclick="callHost()">📞 Call host</button>
+    </div>
+    <div class="row2" style="margin-top:16px">
+      <button class="btn-ghost btn-small" style="flex:1" onclick="printPass()">🖨️ Print</button>
+      <button class="btn-main btn-small" style="margin:0; width:auto; flex:1" onclick="closePass()">Close</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <div class="tabs-inner">
+    <button class="tab active" onclick="go('in',this)"><span class="ico">🚪</span>Gate In</button>
+    <button class="tab" onclick="go('inside',this)"><span class="ico">🅿️</span>Inside<span class="dot" id="dotInside"></span></button>
+    <button class="tab" onclick="go('log',this)"><span class="ico">📋</span>Log</button>
+    <button class="tab" onclick="go('hosts',this)"><span class="ico">👥</span>Hosts<span class="dot" id="dotHosts"></span></button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
 
 <script>
+/* ============ storage ============ */
+const K = { hosts:'gp_hosts', logs:'gp_logs', notifs:'gp_notifs' };
+function load(k, fb){ try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch(e){ return fb; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 
-// ============================================================
-// YOUR SHEET CONFIG
-// File ID: 1b-8OGZK56Ejqm0SO44KzpCyo80awEODk
-// GID: 550888696
-// Tab URL you gave: .../edit?gid=550888696#gid=550888696
-// ============================================================
+let hosts = load(K.hosts, null);
+if (!hosts) {
+  hosts = [
+    { id:1, name:'Priya Sharma',  company:'NovaSoft, Block B', desk:'B-204, ext. 1204', phone:'9000000001' },
+    { id:2, name:'Rahul Verma',   company:'FinEdge, Block A',  desk:'A-110, ext. 1110', phone:'9000000002' },
+    { id:3, name:'Anita Joseph',  company:'Park Admin Office', desk:'Admin, ext. 100',  phone:'9000000003' },
+    { id:4, name:'Suresh Kumar',  company:'Vertex Labs, Block C', desk:'C-311, ext. 1311', phone:'9000000004' }
+  ];
+  save(K.hosts, hosts);
+}
+let logs = load(K.logs, []);
+let notifs = load(K.notifs, {});   // { hostId: [ {text, time} ] }
 
-const FILE_ID = "1b-8OGZK56Ejqm0SO44KzpCyo80awEODk";
-const GID     = "550888696";
+/* ============ helpers ============ */
+function pad(n){ return String(n).padStart(2,'0'); }
+function nowStr(){ const d = new Date(); return d.toLocaleDateString(undefined,{day:'numeric',month:'short'}) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function esc(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function initials(name){ return name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase(); }
 
-// TWO possible CSV endpoints — we try both
-const URL_EXPORT = `https://docs.google.com/spreadsheets/d/${FILE_ID}/export?format=csv&gid=${GID}`;
-const URL_PUB    = `https://docs.google.com/spreadsheets/d/${FILE_ID}/pub?output=csv&gid=${GID}`;
-
-// Active URL (can be overridden by user)
-let activeUrl = URL_EXPORT;
-
-// ---- DEBUG LOGGER ----
-const dbgLines = [];
-function dbg(msg, type = "") {
-    const ts = new Date().toLocaleTimeString();
-    dbgLines.push({ msg: `[${ts}] ${msg}`, type });
-    const el = document.getElementById("debugLog");
-    if (el) {
-        el.innerHTML = dbgLines.map(l =>
-            `<div class="dbg-line ${l.type}">${l.msg}</div>`
-        ).join("");
-        el.scrollTop = el.scrollHeight;
-    }
-    console.log(`[${type||"INFO"}] ${msg}`);
+/* ============ tabs ============ */
+function go(page, btn){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  if (page === 'hosts') { document.getElementById('dotHosts').style.display = 'none'; }
 }
 
-function clearDbg() {
-    dbgLines.length = 0;
-    document.getElementById("debugLog").innerHTML = "";
+/* ============ host select ============ */
+function renderHostSelect(){
+  const sel = document.getElementById('vHost');
+  sel.innerHTML = hosts.map(h => '<option value="' + h.id + '">' + esc(h.name) + ' — ' + esc(h.company) + '</option>').join('') || '<option value="">(no hosts — add in Hosts tab)</option>';
 }
 
-// Toggle debug: 5x click
-let clickCount = 0, clickTimer = null;
-document.getElementById("statusPanel").addEventListener("click", () => {
-    clickCount++;
-    clearTimeout(clickTimer);
-    clickTimer = setTimeout(() => { clickCount = 0; }, 2000);
-    if (clickCount >= 5) {
-        clickCount = 0;
-        const box = document.getElementById("debugBox");
-        box.style.display = box.style.display === "block" ? "none" : "block";
-    }
-});
+/* ============ gate in ============ */
+function gateIn(){
+  const veh = document.getElementById('vVeh').value.trim().toUpperCase();
+  const name = document.getElementById('vName').value.trim();
+  const phone = document.getElementById('vPhone').value.trim();
+  const hostId = parseInt(document.getElementById('vHost').value, 10);
+  const purpose = document.getElementById('vPurpose').value;
 
-// ---- DATE HELPERS ----
-function parseDate(str) {
-    if (!str) return null;
-    let s = str.toString().trim();
-    if (s.match(/^\d{4}-\d{2}-\d{2}/)) {
-        let p = s.split(' ')[0].split('-');
-        return new Date(p[0], p[1] - 1, p[2]);
-    }
-    s = s.replace(/[-.]/g, '/');
-    if (s.includes('/')) {
-        let p = s.split('/');
-        if (p.length === 3) {
-            let day = parseInt(p[0], 10);
-            let month = parseInt(p[1], 10) - 1;
-            let year = parseInt(p[2], 10);
-            if (year < 100) year += (year < 50) ? 2000 : 1900;
-            let d = new Date(year, month, day);
-            if (!isNaN(d.getTime())) return d;
-        }
-    }
-    return null;
+  if (!veh) { toast('Enter vehicle number'); document.getElementById('vVeh').focus(); return; }
+  if (!name) { toast('Enter visitor name'); document.getElementById('vName').focus(); return; }
+  if (!phone || phone.replace(/\D/g,'').length < 7) { toast('Enter valid visitor phone'); document.getElementById('vPhone').focus(); return; }
+  const host = hosts.find(h => h.id === hostId);
+  if (!host) { toast('Add a host first (Hosts tab)'); return; }
+
+  const active = logs.find(l => l.veh === veh && !l.out);
+  if (active) { toast('Vehicle ' + veh + ' already inside!'); return; }
+  const gate = document.getElementById('vGate').value;
+
+  const inTime = new Date();
+  const entry = {
+    id: Date.now(), veh, name, phone, hostId, purpose, gate,
+    in: inTime.toISOString(), out: null, passNo: 'GP-' + String(inTime.getTime()).slice(-5)
+  };
+  logs.unshift(entry);
+  save(K.logs, logs);
+
+  // notification to host
+  const n = {
+    text: '🚗 Your visitor <b>' + esc(name) + '</b> arrived at the gate. Vehicle <b>' + esc(veh) + '</b> · Purpose: ' + esc(purpose) + '.',
+    time: nowStr(), read: false
+  };
+  if (!notifs[hostId]) notifs[hostId] = [];
+  notifs[hostId].unshift(n);
+  save(K.notifs, notifs);
+
+  // show pass modal with send buttons
+  showPassModal(entry.id);
+
+  document.getElementById('vVeh').value = '';
+  document.getElementById('vName').value = '';
+  document.getElementById('vPhone').value = '';
+
+  toast('✅ Entry logged — host notified');
+  renderAll();
 }
 
-function sameDate(d1, d2) {
-    if (!d1 || !d2) return false;
-    return d1.getDate()===d2.getDate() && d1.getMonth()===d2.getMonth() && d1.getFullYear()===d2.getFullYear();
+/* ============ pass modal & send ============ */
+let curEntry = null;
+
+function fmtIso(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined,{day:'numeric',month:'short'}) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function digits(n){ return (n || '').replace(/\D/g,''); }
+function hostOf(e){ return hosts.find(x => x.id === e.hostId) || { name:'?', company:'', desk:'', phone:'' }; }
+
+function renderPassBox(e){
+  const h = hostOf(e);
+  document.getElementById('passBox').innerHTML =
+    '<div class="pass">' +
+      '<div class="pass-top"><div class="pass-hole">🅿️</div>' +
+      '<div class="pass-info"><div class="pass-veh">' + esc(e.veh) + '</div>' +
+      '<div class="pass-name">' + esc(e.name) + ' · ' + esc(e.phone) + '</div></div></div>' +
+      '<div class="pass-meet">Meet: <b>' + esc(h.name) + '</b>' + (digits(h.phone) ? ' (📱 ' + digits(h.phone) + ')' : '') + '<br>' +
+        esc(h.company) + ' · ' + esc(h.desk) + '<br>Purpose: ' + esc(e.purpose) + '</div>' +
+      '<div class="pass-time">Pass ' + e.passNo + ' · Gate ' + e.gate + ' · In: ' + fmtIso(e.in) +
+        (e.out ? ' · OUT ' + fmtIso(e.out) : '') + '</div>' +
+    '</div>';
+}
+function showPassModal(id){
+  curEntry = logs.find(x => x.id === id);
+  if (!curEntry) return;
+  renderPassBox(curEntry);
+  document.getElementById('passModal').classList.add('show');
+}
+function closePass(){ document.getElementById('passModal').classList.remove('show'); }
+
+function passText(e){
+  const h = hostOf(e);
+  return 'GATE PASS ' + e.passNo +
+    '\nVehicle: ' + e.veh +
+    '\nVisitor: ' + e.name +
+    '\nTo meet: ' + h.name + ' (' + h.company + ')' +
+    '\nPurpose: ' + e.purpose +
+    '\nIn: ' + fmtIso(e.in) + ' at Gate ' + e.gate +
+    '\nValid today. Show this at all gates.';
+}
+function hostAlertText(e){
+  return 'GatePass Alert: Your visitor ' + e.name + ' arrived at Gate ' + e.gate + '. Vehicle ' + e.veh + '. Purpose: ' + e.purpose + '. ' + fmtIso(e.in) + '. — Park Gate Desk';
+}
+function openLink(url){
+  const a = document.createElement('a');
+  a.href = url; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function sendVisitorSms(){
+  if (!curEntry) return;
+  if (!digits(curEntry.phone)) { toast('Visitor phone missing'); return; }
+  openLink('sms:' + digits(curEntry.phone) + '?body=' + encodeURIComponent(passText(curEntry)));
+  toast('Opening message app… check & press send');
+}
+function sendVisitorWa(){
+  if (!curEntry) return;
+  const p = digits(curEntry.phone);
+  if (!p) { toast('Visitor phone missing'); return; }
+  openLink('https://wa.me/' + p + '?text=' + encodeURIComponent(passText(curEntry)));
+  toast('Opening WhatsApp…');
+}
+function sendHostSms(){
+  if (!curEntry) return;
+  const h = hostOf(curEntry);
+  if (!digits(h.phone)) { toast('Host phone missing — add in Hosts tab'); return; }
+  openLink('sms:' + digits(h.phone) + '?body=' + encodeURIComponent(hostAlertText(curEntry)));
+  toast('Opening message app… check & press send');
+}
+function callHost(){
+  if (!curEntry) return;
+  const h = hostOf(curEntry);
+  if (!digits(h.phone)) { toast('Host phone missing'); return; }
+  openLink('tel:' + digits(h.phone));
+}
+function callHostNotif(){
+  const h = hosts.find(x => x.id === openHostId);
+  if (h && digits(h.phone)) openLink('tel:' + digits(h.phone));
+  else toast('No phone for this host');
+}
+function printPass(){
+  const w = window.open('', '_blank', 'width=380,height=520');
+  if (!w) { toast('Allow pop-up to print'); return; }
+  w.document.write('<html><head><title>Gate Pass</title><style>body{font-family:Arial;padding:24px;color:#123}.veh{font-size:30px;font-weight:900;letter-spacing:2px}.n{font-size:16px;color:#456;margin-top:2px}hr{border:none;border-top:1px dashed #999;margin:14px 0}b{color:#0d5850}.t{font-size:12px;color:#789}</style></head><body>' +
+    document.getElementById('passBox').innerHTML.replace(/class="[^"]*"/g, '') + '</body></html>');
+  w.document.close(); w.print();
 }
 
-function prettyDate(d) {
-    if (!d) return "Unknown";
-    return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+/* ============ inside / exit ============ */
+function gateOut(id){
+  const l = logs.find(x => x.id === id);
+  if (!l) return;
+  if (!confirm('Log exit for vehicle ' + l.veh + '?')) return;
+  l.out = new Date().toISOString();
+  save(K.logs, logs);
+  toast('🚗 Exit logged: ' + l.veh);
+  renderAll();
+}
+function dur(l){
+  const end = l.out ? new Date(l.out) : new Date();
+  const mins = Math.max(1, Math.round((end - new Date(l.in)) / 60000));
+  if (mins < 60) return mins + ' min';
+  return Math.floor(mins/60) + 'h ' + (mins%60) + 'm';
 }
 
-// ---- CLOCK ----
-function updateClock() {
-    const el = document.getElementById("clock");
-    if(el) el.innerHTML = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-}
-setInterval(updateClock, 1000);
+function renderInside(){
+  const el = document.getElementById('insideList');
+  const inside = logs.filter(l => !l.out);
+  const count = inside.length;
+  document.getElementById('insideCount').textContent = count;
 
-function setStatus(text, type="green") {
-    const el = document.getElementById("status");
-    const dot = document.getElementById("statusDot");
-    if(el) el.innerHTML = text.toUpperCase();
-    if(dot) dot.classList.remove('active-green','active-yellow','active-red');
-    if(type==="green")  {if(dot)dot.classList.add('active-green');  if(el)el.style.color="var(--primary)";}
-    if(type==="yellow") {if(dot)dot.classList.add('active-yellow'); if(el)el.style.color="var(--warning)";}
-    if(type==="red")    {if(dot)dot.classList.add('active-red');    if(el)el.style.color="var(--danger)";}
-}
+  const dot = document.getElementById('dotInside');
+  dot.style.display = count > 0 ? 'flex' : 'none';
+  dot.textContent = count;
 
-// ---- TEST CONNECTION (fetches raw text, shows first 200 chars) ----
-function runTest() {
-    dbg("── TESTING: " + activeUrl, "warn");
-    setStatus("Testing...", "yellow");
-
-    fetch(activeUrl, { mode: 'cors' })
-        .then(r => {
-            dbg("HTTP Status: " + r.status + " " + r.statusText, r.ok ? "ok" : "err");
-            dbg("Content-Type: " + r.headers.get('content-type'), "warn");
-            return r.text();
-        })
-        .then(text => {
-            let preview = text.substring(0, 300).replace(/</g, "&lt;");
-            if (text.includes("<!DOCTYPE") || text.includes("<html") || text.includes("<HTML")) {
-                dbg("RESULT: Got HTML page (NOT CSV) — Sheet is NOT published!", "err");
-                dbg("Preview: " + preview, "err");
-                setStatus("Not Published", "red");
-            } else if (text.trim().length === 0) {
-                dbg("RESULT: Empty response — Sheet tab is empty or GID is wrong", "err");
-                setStatus("Empty", "red");
-            } else {
-                dbg("RESULT: Got CSV data!", "ok");
-                dbg("Preview: " + preview, "ok");
-                // Count rows
-                let lines = text.split('\n').filter(l => l.trim());
-                dbg("Total CSV lines: " + lines.length, "ok");
-                setStatus("Connected!", "green");
-                // Now do the real load
-                loadWithUrl(activeUrl);
-            }
-        })
-        .catch(err => {
-            dbg("FETCH ERROR: " + err.message, "err");
-            dbg("This usually means: CORS blocked, network error, or sheet not published.", "err");
-            setStatus("Failed", "red");
-        });
+  if (!inside.length){ el.innerHTML = '<div class="empty">No vehicles inside right now.<br>Park is empty. 🌿</div>'; return; }
+  el.innerHTML = inside.map(l => {
+    const h = hosts.find(x => x.id === l.hostId);
+    return '<div class="veh-row"><span class="veh-ico">🚗</span>' +
+      '<div class="veh-mid"><div class="veh-num">' + esc(l.veh) + '</div>' +
+      '<div class="veh-sub">' + esc(l.name) + ' → ' + (h ? esc(h.name) : '?') + ' · ' + dur(l) + ' inside</div></div>' +
+      '<button class="btn-warn btn-small" onclick="gateOut(' + l.id + ')">Log exit</button></div>';
+  }).join('');
 }
 
-// ---- TRY ALTERNATE URL ----
-function tryAltUrl() {
-    if (activeUrl === URL_EXPORT) {
-        activeUrl = URL_PUB;
-        dbg("Switched to PUB endpoint: " + URL_PUB, "warn");
-    } else {
-        activeUrl = URL_EXPORT;
-        dbg("Switched to EXPORT endpoint: " + URL_EXPORT, "warn");
-    }
-    document.getElementById("customUrl").value = activeUrl;
-    runTest();
-}
-
-// ---- LOAD WITH CUSTOM URL ----
-function loadCustomUrl() {
-    let url = document.getElementById("customUrl").value.trim();
-    if (!url) return;
-    activeUrl = url;
-    dbg("Using custom URL: " + url, "warn");
-    loadWithUrl(url);
-}
-
-// ---- MAIN LOAD ----
-function load() {
-    dbg("══════ AUTO LOAD ══════");
-    dbg("URL: " + activeUrl);
-    setStatus("Connecting", "yellow");
-    loadWithUrl(activeUrl);
-}
-
-function loadWithUrl(url) {
-    const now = new Date();
-    const y1 = new Date(); y1.setDate(now.getDate()-1);
-    const y2 = new Date(); y2.setDate(now.getDate()-2);
-
-    document.getElementById("todayDate").innerHTML = prettyDate(now);
-    document.getElementById("yesterdayDate").innerHTML = prettyDate(y1);
-    document.getElementById("beforeDate").innerHTML = prettyDate(y2);
-
-    dbg("Today target: " + now.toDateString());
-    dbg("Yesterday target: " + y1.toDateString());
-
-    Papa.parse(url, {
-        download: true,
-        skipEmptyLines: true,
-        timeout: 15000,
-        complete: function(res) {
-            dbg("PapaParse done. Rows: " + res.data.length + " Delimiter: '" + res.meta.delimiter + "'");
-
-            // HTML check
-            if (res.data.length > 0) {
-                let first = (res.data[0][0]||"").toString().trim();
-                if (first.startsWith("<!") || first.startsWith("<html") || first.includes("DOCTYPE")) {
-                    dbg("Got HTML — Sheet NOT published!", "err");
-                    setStatus("Not Published", "red");
-                    renderError("GOOGLE SHEET NOT PUBLISHED",
-                        "Received an HTML login page instead of CSV.<br><br>" +
-                        "<b>Step 1:</b> Open your Google Sheet<br>" +
-                        "<b>Step 2:</b> Click <b>File → Share → Publish to web</b><br>" +
-                        "<b>Step 3:</b> Select <b>Entire Document</b> → Click <b>Publish</b><br>" +
-                        "<b>Step 4:</b> Wait 30 seconds, then click <b>Test Connection</b> in the debug panel");
-                    document.getElementById("debugBox").style.display = "block";
-                    hideLoader();
-                    return;
-                }
-            }
-
-            let rows = res.data;
-
-            if (rows.length === 0) {
-                dbg("Zero rows returned.", "err");
-                setStatus("Empty Sheet", "red");
-                renderError("SHEET IS EMPTY",
-                    "Published sheet returned 0 rows. Check that DashboardData tab has data.");
-                document.getElementById("debugBox").style.display = "block";
-                hideLoader();
-                return;
-            }
-
-            // INDIRECT "NOT FOUND" check
-            if (rows[0][0] && rows[0][0].toString().toUpperCase().includes("NOT FOUND")) {
-                dbg("INDIRECT() failed: " + rows[0][0], "err");
-                setStatus("Sheet Missing", "yellow");
-                renderError("MONTHLY SHEET NOT FOUND",
-                    "Your INDIRECT formula in DashboardData couldn't find the month tab.<br><br>" +
-                    "<b>Check B1</b> should show current MMMYY (e.g. Jun25)<br>" +
-                    "<b>Check</b> a tab with that exact name exists.");
-                document.getElementById("debugBox").style.display = "block";
-                hideLoader();
-                return;
-            }
-
-            if (rows.length < 3) {
-                dbg("Only " + rows.length + " rows, need 3+.", "err");
-                setStatus("Data Error", "red");
-                renderError("INSUFFICIENT DATA",
-                    "Need 3+ rows (Group + Sub + Data). Got " + rows.length + ".<br><br>" +
-                    "Row 1: <b>" + (rows[0].join(" | ")||"(empty)") + "</b><br>" +
-                    "Row 2: <b>" + ((rows[1]||[]).join(" | ")||"(empty)") + "</b>");
-                document.getElementById("debugBox").style.display = "block";
-                hideLoader();
-                return;
-            }
-
-            let group = rows[0];
-            let h1 = rows[1];
-            let data = rows.slice(2);
-
-            dbg("Group: " + group.length + " cols → " + group.slice(0,4).join(" | "));
-            dbg("Sub: " + h1.length + " cols → " + h1.slice(0,4).join(" | "));
-            dbg("Data rows: " + data.length);
-
-            // Debug first 5 rows
-            data.slice(0,5).forEach((r,i) => {
-                dbg("  Row" + i + ": col0='" + (r[0]||"") + "' col1='" + (r[1]||"") + "' → " + (parseDate(r[1]) ? parseDate(r[1]).toDateString() : "NULL"));
-            });
-
-            // Find matches
-            let todayRow=null, yRow=null, y2Row=null;
-            for (let r of data) {
-                let d = parseDate(r[1]);
-                if (!d) continue;
-                if (sameDate(d,now) && !todayRow) todayRow=r;
-                else if (sameDate(d,y1) && !yRow) yRow=r;
-                else if (sameDate(d,y2) && !y2Row) y2Row=r;
-            }
-
-            dbg("Matches → Today:" + (todayRow?"Y":"N") + " Yesterday:" + (yRow?"Y":"N") + " DayBefore:" + (y2Row?"Y":"N"));
-
-            // Fallback
-            let valid = data.filter(r => parseDate(r[1])).sort((a,b) => parseDate(b[1]) - parseDate(a[1]));
-            if (!todayRow && valid.length>0) { todayRow=valid[0]; dbg("FALLBACK Today→"+parseDate(todayRow[1]).toDateString(),"warn"); }
-            if (!yRow && valid.length>1) { yRow=valid[1]; dbg("FALLBACK Yesterday→"+parseDate(yRow[1]).toDateString(),"warn"); }
-            if (!y2Row && valid.length>2) { y2Row=valid[2]; dbg("FALLBACK DayBefore→"+parseDate(y2Row[1]).toDateString(),"warn"); }
-
-            // Render
-            drawTable("today", group, h1, todayRow);
-            drawTable("yesterday", group, h1, yRow);
-            drawTable("before", group, h1, y2Row);
-
-            let found = [todayRow,yRow,y2Row].filter(Boolean).length;
-            document.getElementById("integrityVal").innerHTML = Math.round((found/3)*100)+"%";
-            document.getElementById("integritySub").innerHTML = found+"/3 days matched";
-
-            if (found===3) { setStatus("System Online","green"); dbg("ALL 3 DAYS LOADED.","ok"); }
-            else if (found>0) { setStatus("Partial Data","yellow"); dbg("PARTIAL: "+found+"/3","warn"); document.getElementById("debugBox").style.display="block"; }
-            else { setStatus("No Match","red"); dbg("NO MATCHES.","err"); document.getElementById("debugBox").style.display="block"; }
-
-            document.getElementById("lastSync").innerHTML = "Synced: " + new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-            hideLoader();
-        },
-        error: function(err) {
-            dbg("PapaParse ERROR: " + err.message, "err");
-            setStatus("Connection Failed", "red");
-            renderError("CONNECTION FAILED",
-                "Could not fetch the sheet.<br><br>" +
-                "<b>1.</b> Publish: File → Share → Publish to web → Entire Document → Publish<br>" +
-                "<b>2.</b> Then click <b>Test Connection</b> in the debug panel (click status 5x)<br>" +
-                "<b>3.</b> Or try <b>Try Alt URL</b> button<br><br>" +
-                "Error: " + err.message);
-            document.getElementById("debugBox").style.display = "block";
-            hideLoader();
-        }
+/* ============ log ============ */
+function renderLog(){
+  const el = document.getElementById('logList');
+  const q = (document.getElementById('searchBox').value || '').toLowerCase();
+  let list = logs;
+  if (q){
+    list = logs.filter(l => {
+      const h = hosts.find(x => x.id === l.hostId);
+      return (l.veh + ' ' + l.name + ' ' + (h ? h.name : '')).toLowerCase().includes(q);
     });
+  }
+  if (!list.length){ el.innerHTML = '<div class="empty">' + (logs.length ? 'No match for "' + esc(q) + '".' : 'No entries yet.<br>Log the first vehicle at Gate In. 🚪') + '</div>'; return; }
+  el.innerHTML = list.slice(0, 60).map(l => {
+    const h = hosts.find(x => x.id === l.hostId);
+    return '<div class="veh-row"><span class="veh-ico">' + (l.out ? '🏁' : '🚗') + '</span>' +
+      '<div class="veh-mid"><div class="veh-num">' + esc(l.veh) +
+        (l.out ? '<span class="badge badge-out">OUT</span>' : '<span class="badge badge-in">INSIDE</span>') + '</div>' +
+      '<div class="veh-sub">' + esc(l.name) + ' → ' + (h ? esc(h.name) : '?') + ' · G' + l.gate + ' · in ' +
+        pad(new Date(l.in).getHours()) + ':' + pad(new Date(l.in).getMinutes()) +
+        (l.out ? ' · out ' + pad(new Date(l.out).getHours()) + ':' + pad(new Date(l.out).getMinutes()) : '') + ' · ' + dur(l) + '</div></div>' +
+      '<button class="btn-ghost btn-small" onclick="showPassModal(' + l.id + ')">🎫</button>' +
+      (!l.out ? '<button class="btn-warn btn-small" onclick="gateOut(' + l.id + ')">Exit</button>' : '') + '</div>';
+  }).join('');
 }
 
-function renderError(title, detail) {
-    let h = `<tr><td colspan="100%" class="error-msg">⚠️ ${title}<div class="error-detail">${detail}</div></td></tr>`;
-    document.getElementById("today").innerHTML = h;
-    document.getElementById("yesterday").innerHTML = h;
-    document.getElementById("before").innerHTML = h;
+/* ============ hosts ============ */
+let openHostId = null;
+
+function renderHosts(){
+  const el = document.getElementById('hostList');
+  if (!hosts.length){ el.innerHTML = '<div class="empty">No hosts yet. Add the people visitors commonly meet.</div>'; return; }
+  let unreadTotal = 0;
+  el.innerHTML = hosts.map(h => {
+    const ns = notifs[h.id] || [];
+    const unread = ns.filter(n => !n.read).length;
+    unreadTotal += unread;
+    return '<div class="host-row"><div class="host-av">' + esc(initials(h.name)) + '</div>' +
+      '<div class="host-mid"><div class="host-name">' + esc(h.name) + '</div>' +
+      '<div class="host-sub">' + esc(h.company) + ' · ' + esc(h.desk) + (digits(h.phone) ? ' · 📱 ' + digits(h.phone) : '') + '</div></div>' +
+      '<button class="host-bell" onclick="openNotif(' + h.id + ')">🔔' + (unread ? '<span class="dot">' + unread + '</span>' : '') + '</button></div>';
+  }).join('');
+  const dot = document.getElementById('dotHosts');
+  const unreadAll = Object.values(notifs).reduce((a, arr) => a + (arr ? arr.filter(n => !n.read).length : 0), 0);
+  dot.style.display = unreadAll > 0 ? 'flex' : 'none';
+  dot.textContent = unreadAll;
 }
 
-function drawTable(id, group, h1, row) {
-    let html = `<tr class="group-row">`;
-    group.forEach(x => { html += `<th>${x||""}</th>`; });
-    html += `</tr><tr class="sub-row">`;
-    h1.forEach(x => { html += `<th>${x||""}</th>`; });
-    html += `</tr><tr class="data-row">`;
-    if (row) {
-        row.forEach(val => {
-            let c = val ? val.toString().trim() : "";
-            if (c.toLowerCase().includes("pending")) html += `<td class="pending-text">${c}</td>`;
-            else if (c === "") html += `<td class="na">-</td>`;
-            else if (!isNaN(c) && c !== "") {
-                let n = Number(c);
-                if (n < 0) html += `<td class="neg">${n}</td>`;
-                else if (n > 0) html += `<td class="pos">${n}</td>`;
-                else html += `<td class="zero">0</td>`;
-            }
-            else html += `<td>${c}</td>`;
-        });
-    } else {
-        h1.forEach(() => { html += `<td class="na">NO DATA</td>`; });
-    }
-    html += `</tr>`;
-    document.getElementById(id).innerHTML = html;
+function openNotif(hostId){
+  openHostId = hostId;
+  const h = hosts.find(x => x.id === hostId);
+  if (!h) return;
+  document.getElementById('nmName').textContent = h.name;
+  document.getElementById('nmSub').textContent = h.company + ' · ' + h.desk;
+  const ns = notifs[hostId] || [];
+  // mark read
+  notifs[hostId] = ns.map(n => ({ ...n, read: true }));
+  save(K.notifs, notifs);
+  renderHosts();
+  renderNotifs();
+  document.getElementById('notifModal').classList.add('show');
+}
+function renderNotifs(){
+  const ns = notifs[openHostId] || [];
+  document.getElementById('nmList').innerHTML = ns.length
+    ? ns.map(n => '<div class="notif">' + n.text + '<div class="t">' + esc(n.time) + '</div></div>').join('')
+    : '<div class="empty">No notifications yet.<br>This host sees "visitor arrived" alerts here.</div>';
+}
+function closeNotif(){ document.getElementById('notifModal').classList.remove('show'); }
+function clearNotifs(){ notifs[openHostId] = []; save(K.notifs, notifs); renderNotifs(); renderHosts(); toast('Cleared'); }
+function removeHost(){
+  const h = hosts.find(x => x.id === openHostId);
+  if (!h) return;
+  if (!confirm('Remove host ' + h.name + '? Past logs stay.')) return;
+  hosts = hosts.filter(x => x.id !== openHostId);
+  delete notifs[openHostId];
+  save(K.hosts, hosts); save(K.notifs, notifs);
+  closeNotif(); renderHostSelect(); renderHosts(); toast('Host removed');
 }
 
-function hideLoader() {
-    const l = document.getElementById('loader');
-    if(l) { l.style.opacity='0'; setTimeout(()=>{l.style.display='none';},500); }
+function openAddHost(){ document.getElementById('hostModal').classList.add('show'); }
+function closeAddHost(){ document.getElementById('hostModal').classList.remove('show'); }
+function addHost(){
+  const name = document.getElementById('hName').value.trim();
+  const company = document.getElementById('hCompany').value.trim() || '—';
+  const desk = document.getElementById('hDesk').value.trim() || '—';
+  const phone = document.getElementById('hPhone').value.replace(/\D/g,'');
+  if (!name) { toast('Enter host name'); return; }
+  if (phone && (phone.length < 7 || phone.length > 15)) { toast('Check phone number'); return; }
+  hosts.push({ id: Date.now(), name, company, desk, phone: phone || '' });
+  save(K.hosts, hosts);
+  document.getElementById('hName').value = '';
+  document.getElementById('hCompany').value = '';
+  document.getElementById('hDesk').value = '';
+  closeAddHost(); renderHostSelect(); renderHosts();
+  toast('✅ Host added: ' + name);
 }
 
-// Set initial URL in input
-document.getElementById("customUrl").value = activeUrl;
-
-// Start
-load();
-setInterval(load, 30000);
-
+/* ============ init ============ */
+function renderAll(){ renderHostSelect(); renderInside(); renderLog(); renderHosts(); }
+renderAll();
 </script>
 </body>
 </html>
